@@ -1,0 +1,71 @@
+# ── Output ────────────────────────────────────────────────────────────────────
+output: stickers.pdf
+
+# ── Paper size ────────────────────────────────────────────────────────────────
+paper:
+  width_in: 8.5
+  height_in: 11.0
+
+# ── Sticker grid ──────────────────────────────────────────────────────────────
+# Note: width×cols + margins + gutters must fit within paper dimensions.
+# Example below fits 6 stickers (2×3) on 8.5×11" with the margins/gutters below.
+# For 3×4" stickers use a 2×2 grid instead (rows: 2).
+stickers:
+  width_in: 4.0
+  height_in: 3.3333
+  columns: 2
+  rows: 3
+
+# ── Page margins (distance from paper edge to first sticker) ──────────────────
+margins:
+  top_in: 0.5
+  bottom_in: 0.5
+  left_in: 0.125
+  right_in: 0.125
+
+# ── Gutters (space between stickers) ─────────────────────────────────────────
+gutters:
+  horizontal_in: 0.25   # between columns
+  vertical_in: 0.0     # between rows
+
+# ── Number sequence ───────────────────────────────────────────────────────────
+numbers:
+  start: 1
+  end: 50
+  copies: 1
+  # grouping options:
+  #   consecutive  →  1 1 1  2 2 2  3 3 3  ...  (cut stack: all copies together)
+  #   spread       →  1 2 3 ... N  1 2 3 ... N  (full range repeated each run)
+  grouping: consecutive
+
+# ── Optional label printed on every sticker ──────────────────────────────────
+label:
+  text: "Happy Pace Timing"
+  position: left     # top | bottom | left | right | none
+                       # left/right rotate the text 90° along that edge
+
+# ── Border around each sticker cell ──────────────────────────────────────────
+border: true        # set to false to omit grid lines (e.g. for pre-cut label sheets)
+
+# ── Font ─────────────────────────────────────────────────────────────────────
+# Option A — built-in ReportLab fonts (no file needed):
+#   Helvetica, Helvetica-Bold, Helvetica-Oblique, Helvetica-BoldOblique
+#   Times-Roman, Times-Bold, Times-Italic, Times-BoldItalic
+#   Courier, Courier-Bold
+#
+# Option B — any system .ttf or .otf font:
+#   Set 'file' to the full path of the font file.
+#   'name' becomes the alias used internally (can be anything).
+#   Windows fonts are typically in C:\Windows\Fonts\
+#
+# Examples:
+#   name: Arial Black
+#   file: C:\Windows\Fonts\ariblk.ttf
+#
+#   name: Impact
+#   file: C:\Windows\Fonts\impact.ttf
+font:
+  # name: Helvetica-Bold
+  file: C:\Windows\Fonts\seguibl.ttf
+  number_size: 310      # points; 72pt = 1 inch
+  label_size: 12
