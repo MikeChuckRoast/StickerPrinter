@@ -69,3 +69,4 @@ font:
   file: C:\Windows\Fonts\seguibl.ttf
   number_size: 310      # points; 72pt = 1 inch
   label_size: 12
+  number_max_width_pct: 90   # auto-squeeze number if wider than this % of sticker width

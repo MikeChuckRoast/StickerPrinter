@@ -68,6 +68,7 @@ def _apply_defaults(cfg: dict) -> None:
     cfg["font"].setdefault("file", None)
     cfg["font"].setdefault("number_size", 96)
     cfg["font"].setdefault("label_size", 16)
+    cfg["font"].setdefault("number_max_width_pct", 90)
 
 
 # ── Validation ─────────────────────────────────────────────────────────────────
@@ -181,7 +182,25 @@ def _draw_sticker(c, x_pt, y_pt, w_pt, h_pt, number: int, cfg: dict) -> None:
     num_baseline = y_pt + h_pt / 2 - ascent / 2
     c.setFont(font_name, number_size)
     c.setFillColorRGB(0, 0, 0)
-    c.drawCentredString(cx, num_baseline, str(number))
+
+    # Auto horizontal scaling: shrink wide numbers to fit within the threshold.
+    max_width_pct = cfg["font"]["number_max_width_pct"]
+    max_num_width = w_pt * max_width_pct / 100.0
+    rendered_width = pdfmetrics.stringWidth(str(number), font_name, number_size)
+    if rendered_width > max_num_width:
+        horiz_scale = (max_num_width / rendered_width) * 100.0
+    else:
+        horiz_scale = 100.0
+    # setHorizScale lives on the text object, not the canvas.
+    # Center manually: place x so that scaled_width is centered in the cell.
+    scaled_width = rendered_width * horiz_scale / 100.0
+    adjusted_cx = x_pt + (w_pt - scaled_width) / 2
+    t = c.beginText(adjusted_cx, num_baseline)
+    t.setFont(font_name, number_size)
+    t.setFillColor(c._fillColorObj)
+    t.setHorizScale(horiz_scale)
+    t.textOut(str(number))
+    c.drawText(t)
 
     # Label floats at the edge without affecting the number's position
     has_label = bool(label_text) and label_position in ("top", "bottom", "left", "right")
