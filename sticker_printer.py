@@ -8,6 +8,7 @@ Usage:
 """
 
 import sys
+import csv
 import argparse
 from pathlib import Path
 
@@ -52,6 +53,7 @@ def _apply_defaults(cfg: dict) -> None:
     cfg["gutters"].setdefault("vertical_in", 0.0)
 
     cfg.setdefault("numbers", {})
+    cfg["numbers"].setdefault("csv_file", None)
     cfg["numbers"].setdefault("start", 1)
     cfg["numbers"].setdefault("end", 10)
     cfg["numbers"].setdefault("copies", 1)
@@ -76,8 +78,13 @@ def _apply_defaults(cfg: dict) -> None:
 def validate_config(cfg: dict) -> None:
     """Validate values and warn if the sticker grid overflows the paper."""
     nums = cfg["numbers"]
-    if nums["start"] > nums["end"]:
-        sys.exit(f"ERROR: numbers.start ({nums['start']}) is greater than numbers.end ({nums['end']})")
+    if nums["csv_file"] is None:
+        if nums["start"] > nums["end"]:
+            sys.exit(f"ERROR: numbers.start ({nums['start']}) is greater than numbers.end ({nums['end']})")
+    else:
+        csv_path = Path(nums["csv_file"])
+        if not csv_path.exists():
+            sys.exit(f"ERROR: CSV file not found: {nums['csv_file']}")
     if nums["copies"] < 1:
         sys.exit("ERROR: numbers.copies must be at least 1")
     grouping = nums["grouping"]
@@ -139,23 +146,44 @@ def _register_font(cfg: dict) -> None:
 
 # ── Number sequence ────────────────────────────────────────────────────────────
 
-def build_sequence(cfg: dict) -> list:
-    nums = cfg["numbers"]
-    start, end, copies, grouping = (
-        nums["start"], nums["end"], nums["copies"], nums["grouping"]
-    )
-    number_range = list(range(start, end + 1))
+def _apply_copies(pairs: list, copies: int, grouping: str) -> list:
+    """Expand a list of (number, label) pairs by copies according to grouping."""
     if grouping == "consecutive":
-        # 1 1 1  2 2 2  3 3 3 ...
-        return [n for n in number_range for _ in range(copies)]
+        return [pair for pair in pairs for _ in range(copies)]
     else:  # spread
-        # 1 2 3 ... N  1 2 3 ... N ...
-        return number_range * copies
+        return pairs * copies
+
+
+def build_sequence(cfg: dict) -> list:
+    """Return a list of (number_str, label_str) tuples."""
+    nums = cfg["numbers"]
+    copies, grouping = nums["copies"], nums["grouping"]
+
+    if nums["csv_file"]:
+        pairs = _load_csv_pairs(nums["csv_file"])
+    else:
+        label_text = cfg["label"]["text"]
+        pairs = [(str(n), label_text) for n in range(nums["start"], nums["end"] + 1)]
+
+    return _apply_copies(pairs, copies, grouping)
+
+
+def _load_csv_pairs(csv_file: str) -> list:
+    """Read (number, label) pairs from a CSV file (no header, col0=number, col1=label)."""
+    pairs = []
+    with open(csv_file, newline="", encoding="utf-8") as f:
+        for row in csv.reader(f):
+            if not row:
+                continue
+            number = row[0].strip()
+            label = row[1].strip() if len(row) > 1 else ""
+            pairs.append((number, label))
+    return pairs
 
 
 # ── Drawing ────────────────────────────────────────────────────────────────────
 
-def _draw_sticker(c, x_pt, y_pt, w_pt, h_pt, number: int, cfg: dict) -> None:
+def _draw_sticker(c, x_pt, y_pt, w_pt, h_pt, number: str, label_text: str, cfg: dict) -> None:
     """
     Draw one sticker at position (x_pt, y_pt) — bottom-left corner in points.
     ReportLab uses y=0 at the bottom of the page.
@@ -163,7 +191,6 @@ def _draw_sticker(c, x_pt, y_pt, w_pt, h_pt, number: int, cfg: dict) -> None:
     font_name = cfg["font"]["name"]
     number_size = cfg["font"]["number_size"]
     label_size = cfg["font"]["label_size"]
-    label_text = cfg["label"]["text"]
     label_position = cfg["label"]["position"]
 
     # Light border around sticker cell
@@ -240,15 +267,15 @@ def generate_pdf(cfg: dict, output_override: str = None) -> None:
     gy = cfg["gutters"]["vertical_in"] * inch
 
     _register_font(cfg)
-    sequence = build_sequence(cfg)
+    sequence = build_sequence(cfg)  # list of (number_str, label_str)
     per_page = cols * rows
 
     c = canvas.Canvas(output, pagesize=(paper_w_pt, paper_h_pt))
 
     for page_start in range(0, len(sequence), per_page):
-        page_numbers = sequence[page_start : page_start + per_page]
+        page_items = sequence[page_start : page_start + per_page]
 
-        for cell_idx, number in enumerate(page_numbers):
+        for cell_idx, (number, label_text) in enumerate(page_items):
             col = cell_idx % cols
             row = cell_idx // cols  # 0 = topmost row
 
@@ -256,7 +283,7 @@ def generate_pdf(cfg: dict, output_override: str = None) -> None:
             # ReportLab y origin is bottom-left; row 0 is visually at top
             y_pt = paper_h_pt - mt - (row + 1) * sticker_h_pt - row * gy
 
-            _draw_sticker(c, x_pt, y_pt, sticker_w_pt, sticker_h_pt, number, cfg)
+            _draw_sticker(c, x_pt, y_pt, sticker_w_pt, sticker_h_pt, number, label_text, cfg)
 
         c.showPage()
 

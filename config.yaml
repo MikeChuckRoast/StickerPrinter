@@ -30,9 +30,13 @@ gutters:
 
 # ── Number sequence ───────────────────────────────────────────────────────────
 numbers:
+  # Option A: explicit range
   start: 1
   end: 50
-  copies: 1
+  # Option B: CSV file (overrides start/end and label.text when set)
+  #   CSV format: no header, column 1 = number, column 2 = label
+  csv_file: input.csv
+  copies: 2
   # grouping options:
   #   consecutive  →  1 1 1  2 2 2  3 3 3  ...  (cut stack: all copies together)
   #   spread       →  1 2 3 ... N  1 2 3 ... N  (full range repeated each run)
